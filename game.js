@@ -104,19 +104,23 @@ function softDrop() {
 }
 
 function lockPiece() {
-  const tspin = isTSpin();
-  merge();
+  const power = current.power;
+  const tspin = !power && isTSpin();
+  if (power) activatePower(power, current.x, current.y);
+  else merge();
   holdUsed = false;
   const cleared = clearLines();
-  scoreLock({ cleared, tspin });
+  scoreLock({ cleared, tspin, isPower: !!power });
   if (cleared) {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     dropInterval = levelSpeed(level);
   }
   updateHUD();
-  // Recompensa por Tetris: entra en NEXT, detrás de la pieza que sale ahora
-  if (mode.extended && cleared >= 4) queue.splice(1, 0, makePiece(SINGLE_TYPE));
+  // Los premios entran en NEXT, detrás de la pieza que sale ahora: power-ups y luego 1×1
+  const rewards = mode.powerups ? powerupsOnLines(cleared) : [];
+  if (mode.extended && cleared >= 4) rewards.push(makePiece(SINGLE_TYPE));
+  if (rewards.length) queue.splice(1, 0, ...rewards);
   spawn();
   drawHold();
 }
@@ -213,6 +217,7 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+  if (current.power) drawPowerIcon(ctx, current.x, current.y, current.power, BLOCK);
 }
 
 // Pieza centrada en una rejilla de 4×4 celdas
@@ -225,6 +230,7 @@ function drawPreview(context, piece, size) {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(context, offX + c, offY + r, shape[r][c], size);
+  if (piece.power) drawPowerIcon(context, offX, offY, piece.power, size);
 }
 
 function drawNext() {
@@ -261,6 +267,10 @@ function togglePause() {
 
 // Avanza el tiempo de juego dt milisegundos
 function tick(dt) {
+  if (freezeMs > 0) {
+    freezeMs -= dt;
+    return;
+  }
   dropAccum += dt;
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
@@ -293,6 +303,7 @@ function init() {
   dropAccum = 0;
   lastTime = performance.now();
   resetCombo();
+  resetPowerups();
   effectsEl.innerHTML = '';
   hold = null;
   holdUsed = false;
