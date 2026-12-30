@@ -15,6 +15,11 @@ const COLORS = [
   '#90caf9', // J - azul pálido
   '#ffb74d', // L - orange
   '#5c6bc0', // anillo 3×3 - índigo
+  '#f06292', // + - rosa
+  '#4db6ac', // U - verde azulado
+  '#dce775', // Y - lima
+  '#ffd700', // 1×1 de recompensa - dorado
+  '#8d8d99', // gris (basura y bloques fijos)
 ];
 
 const PIECES = [
@@ -27,10 +32,27 @@ const PIECES = [
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
   [[8,8,8],[8,0,8],[8,8,8]],                  // anillo (pieza reto)
+  [[0,9,0],[9,9,9],[0,9,0]],                  // +
+  [[10,0,10],[10,10,10],[0,0,0]],             // U
+  [[0,11,0,0],[11,11,11,11],[0,0,0,0],[0,0,0,0]], // Y
+  [[12]],                                     // 1×1
 ];
 
+const T_TYPE = 3;
 const RING_TYPE = 8;
-const RING_CHANCE = 0.05; // probabilidad de que salga la pieza reto
+const PLUS_TYPE = 9;
+const U_TYPE = 10;
+const Y_TYPE = 11;
+const SINGLE_TYPE = 12;
+const GRAY = 13;
+
+// Probabilidades de las piezas especiales (solo en los modos extendidos)
+const SPECIAL_CHANCES = [
+  [PLUS_TYPE, 0.03],
+  [U_TYPE, 0.03],
+  [Y_TYPE, 0.03],
+  [RING_TYPE, 0.05],
+];
 
 function makePiece(type) {
   const shape = PIECES[type].map(row => [...row]);
@@ -38,7 +60,14 @@ function makePiece(type) {
 }
 
 function drawType(extended) {
-  return extended && Math.random() < RING_CHANCE ? RING_TYPE : Math.floor(Math.random() * 7) + 1;
+  if (extended) {
+    let r = Math.random();
+    for (const [type, chance] of SPECIAL_CHANCES) {
+      if (r < chance) return type;
+      r -= chance;
+    }
+  }
+  return Math.floor(Math.random() * 7) + 1;
 }
 
 function rotateCW(shape) {

@@ -109,6 +109,8 @@ function lockPiece() {
     dropInterval = levelSpeed(level);
     updateHUD();
   }
+  // Recompensa por Tetris: entra en NEXT, detrás de la pieza que sale ahora
+  if (mode.extended && cleared >= 4) queue.splice(1, 0, makePiece(SINGLE_TYPE));
   spawn();
   drawHold();
 }
