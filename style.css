@@ -344,3 +344,10 @@ kbd {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* Los canvas del panel mantienen su tamaño real */
+#queue-canvas,
+#hold-canvas,
+#next-canvas {
+  align-self: flex-start;
+}
