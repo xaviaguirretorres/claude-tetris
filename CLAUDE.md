@@ -20,7 +20,7 @@ Behavior changes have to be verified by playing the game in a browser.
 
 All logic lives in `game.js`, a classic script (not a module) that operates on module-level globals and calls `init()` on load. `index.html` provides the elements it looks up by id, and `style.css` handles layout and the overlay's `.hidden` toggle.
 
-- **Color index is the piece identity.** A piece type (1–7) indexes both `PIECES` and `COLORS` (index 0 is `null` in each), and the shape matrices are filled with that same number. `merge()` copies those values into `board`, so `board` cells hold `0` or a color index.
+- **Color index is the piece identity.** A piece type (1–8; 8 is the 3×3 ring, drawn with probability `RING_CHANCE`) indexes both `PIECES` and `COLORS` (index 0 is `null` in each), and the shape matrices are filled with that same number. `merge()` copies those values into `board`, so `board` cells hold `0` or a color index.
 - **All movement goes through `collide(shape, x, y)`**: horizontal moves, gravity, soft/hard drop, rotation wall kicks (`tryRotate`), the ghost piece (`ghostY`) and the game-over check in `spawn()`. It allows cells above the board (`ny < 0`).
 - **Lock sequence:** `lockPiece()` → `merge()` → `clearLines()` (scoring, level, `dropInterval`) → `spawn()` (promotes `next`, may call `endGame()`, redraws the preview).
 - **Rendering:** `draw()` repaints the whole board canvas each frame; the next-piece canvas is redrawn only in `spawn()`.
