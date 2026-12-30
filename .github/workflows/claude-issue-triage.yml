@@ -58,6 +58,8 @@ jobs:
               escribir la implementación completa) y "### Criterios de aceptación"
               (comprobables jugando en el navegador). Añade "### Información que falta"
               solo si hace falta preguntar algo al autor.
+              El texto se publica tal cual como comentario del issue: usa solo
+              Markdown que GitHub renderice correctamente (GitHub Flavored Markdown).
             Distingue lo comprobado en el código de lo que es hipótesis. Si el issue
             tiene imágenes que no puedes ver, dilo.
           claude_args: |
