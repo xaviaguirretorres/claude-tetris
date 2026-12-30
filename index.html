@@ -53,12 +53,25 @@
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
         <button id="restart-btn">Reiniciar</button>
+        <button id="menu-btn" type="button">Menú</button>
+      </div>
+    </div>
+
+    <div id="menu" class="overlay">
+      <div class="overlay-box">
+        <p class="menu-title">ELIGE MODO</p>
+        <div id="mode-list" class="menu-list">
+          <button type="button" class="menu-btn" data-mode="classic">Clásico</button>
+          <button type="button" class="menu-btn" data-mode="arcade">Arcade</button>
+          <button type="button" class="menu-btn" data-mode="challenge">Desafío</button>
+        </div>
       </div>
     </div>
   </div>
 
   <script src="pieces.js"></script>
   <script src="combos.js"></script>
+  <script src="modes.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

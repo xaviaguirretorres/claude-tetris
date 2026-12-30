@@ -38,7 +38,7 @@ function makePiece(type) {
 }
 
 function drawType(extended) {
-  return Math.random() < RING_CHANCE ? RING_TYPE : Math.floor(Math.random() * 7) + 1;
+  return extended && Math.random() < RING_CHANCE ? RING_TYPE : Math.floor(Math.random() * 7) + 1;
 }
 
 function rotateCW(shape) {

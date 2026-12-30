@@ -14,6 +14,8 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
+const menuEl = document.getElementById('menu');
+const menuBtn = document.getElementById('menu-btn');
 
 let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
@@ -108,7 +110,7 @@ function lockPiece() {
 }
 
 function fillQueue() {
-  while (queue.length < QUEUE_SIZE) queue.push(makePiece(drawType(false)));
+  while (queue.length < QUEUE_SIZE) queue.push(makePiece(drawType(mode.extended)));
 }
 
 function spawn() {
@@ -158,6 +160,7 @@ function drawGrid() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
+  if (!current) return;
 
   // board
   for (let r = 0; r < ROWS; r++)
@@ -188,10 +191,10 @@ function drawNext() {
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
 }
 
-function endGame() {
+function endGame(won = false) {
   gameOver = true;
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
+  overlayTitle.textContent = won ? 'RETO SUPERADO' : 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
 }
@@ -200,6 +203,7 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
@@ -252,6 +256,7 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (inMenu) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
@@ -262,6 +267,7 @@ document.addEventListener('keydown', e => {
       if (!collide(current.shape, current.x + 1, current.y)) current.x++;
       break;
     case 'ArrowDown':
+      e.preventDefault();
       softDrop();
       break;
     case 'ArrowUp':
@@ -276,7 +282,22 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
+restartBtn.addEventListener('click', () => {
+  restartBtn.blur();
+  startGame(mode.id, challengeId);
+});
+
+menuBtn.addEventListener('click', () => {
+  menuBtn.blur();
+  showMenu();
+});
+
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.addEventListener('click', () => {
+    btn.blur();
+    startGame(btn.dataset.mode);
+  });
+}
 
 themeBtn.addEventListener('click', () => {
   const light = document.documentElement.dataset.theme !== 'light';
@@ -288,4 +309,6 @@ themeBtn.addEventListener('click', () => {
   draw();          // repinta la rejilla también en pausa o GAME OVER
 });
 
-init();
+// Arranque: tablero vacío detrás del menú
+board = createBoard();
+showMenu();
