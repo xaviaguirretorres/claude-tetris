@@ -28,7 +28,7 @@ All logic lives in `game.js`, a classic script (not a module) that operates on m
 
 ### Known pitfalls
 
-- `loop()` does not check `gameOver` or `paused`. When `endGame()` is reached from gravity inside `loop()`, the loop still schedules the next frame afterwards, so it keeps running behind the overlay.
+- `cancelAnimationFrame` cannot stop the frame that is currently running. `endGame()` can be reached from gravity inside `loop()`, so `loop()` must keep checking `gameOver` before scheduling the next frame.
 - `togglePause()` does not hide the overlay when resuming.
 
 ## Changing dimensions
