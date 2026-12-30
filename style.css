@@ -136,6 +136,11 @@ body {
   letter-spacing: 1px;
 }
 
+#hold-canvas.locked {
+  opacity: 0.35;
+}
+
+#hold-canvas,
 #next-canvas {
   display: block;
   border: 1px solid var(--border);

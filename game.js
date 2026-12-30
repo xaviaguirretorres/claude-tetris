@@ -16,8 +16,10 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const menuEl = document.getElementById('menu');
 const menuBtn = document.getElementById('menu-btn');
+const holdCanvas = document.getElementById('hold-canvas');
+const holdCtx = holdCanvas.getContext('2d');
 
-let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, queue, hold, holdUsed, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -98,6 +100,7 @@ function softDrop() {
 
 function lockPiece() {
   merge();
+  holdUsed = false;
   const cleared = clearLines();
   if (cleared) {
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -107,6 +110,28 @@ function lockPiece() {
     updateHUD();
   }
   spawn();
+  drawHold();
+}
+
+// Copia de una pieza tal y como aparece arriba, sin rotar
+function freshPiece(piece) {
+  return { ...makePiece(piece.type), power: piece.power };
+}
+
+function holdPiece() {
+  if (holdUsed) return;
+  if (hold) {
+    const incoming = freshPiece(hold);
+    if (collide(incoming.shape, incoming.x, incoming.y)) return;
+    hold = freshPiece(current);
+    current = incoming;
+  } else {
+    hold = freshPiece(current);
+    spawn();
+  }
+  holdUsed = true;
+  dropAccum = 0;
+  drawHold();
 }
 
 function fillQueue() {
@@ -180,15 +205,25 @@ function draw() {
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
 }
 
-function drawNext() {
-  const NB = 30;
-  nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const shape = queue[0].shape;
+// Pieza centrada en una rejilla de 4×4 celdas
+function drawPreview(context, piece, size) {
+  context.clearRect(0, 0, 4 * size, 4 * size);
+  if (!piece) return;
+  const shape = piece.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
-      drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+      drawBlock(context, offX + c, offY + r, shape[r][c], size);
+}
+
+function drawNext() {
+  drawPreview(nextCtx, queue[0], 30);
+}
+
+function drawHold() {
+  drawPreview(holdCtx, hold, 30);
+  holdCanvas.classList.toggle('locked', !!holdUsed);
 }
 
 function endGame(won = false) {
@@ -246,9 +281,12 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
+  hold = null;
+  holdUsed = false;
   queue = [];
   fillQueue();
   spawn();
+  drawHold();
   updateHUD();
   overlay.classList.add('hidden');
   cancelAnimationFrame(animId);
@@ -273,6 +311,11 @@ document.addEventListener('keydown', e => {
     case 'ArrowUp':
     case 'KeyX':
       tryRotate();
+      break;
+    case 'KeyC':
+    case 'ShiftLeft':
+    case 'ShiftRight':
+      holdPiece();
       break;
     case 'Space':
       e.preventDefault();
