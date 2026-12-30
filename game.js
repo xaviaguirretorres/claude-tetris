@@ -16,6 +16,8 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const menuEl = document.getElementById('menu');
 const menuBtn = document.getElementById('menu-btn');
+const effectsEl = document.getElementById('effects');
+const muteStatusEl = document.getElementById('mute-status');
 const holdCanvas = document.getElementById('hold-canvas');
 const holdCtx = holdCanvas.getContext('2d');
 
@@ -45,6 +47,7 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      lastMoveRotated = true;
       return;
     }
   }
@@ -84,6 +87,7 @@ function ghostY() {
 function hardDrop() {
   const gy = ghostY();
   score += (gy - current.y) * 2;
+  if (gy > current.y) lastMoveRotated = false;
   current.y = gy;
   lockPiece();
 }
@@ -91,6 +95,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    lastMoveRotated = false;
     score += 1;
     updateHUD();
   } else {
@@ -99,16 +104,17 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tspin = isTSpin();
   merge();
   holdUsed = false;
   const cleared = clearLines();
+  scoreLock({ cleared, tspin });
   if (cleared) {
-    score += (LINE_SCORES[cleared] || 0) * level;
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     dropInterval = levelSpeed(level);
-    updateHUD();
   }
+  updateHUD();
   // Recompensa por Tetris: entra en NEXT, detrás de la pieza que sale ahora
   if (mode.extended && cleared >= 4) queue.splice(1, 0, makePiece(SINGLE_TYPE));
   spawn();
@@ -127,6 +133,7 @@ function holdPiece() {
     if (collide(incoming.shape, incoming.x, incoming.y)) return;
     hold = freshPiece(current);
     current = incoming;
+    lastMoveRotated = false;
   } else {
     hold = freshPiece(current);
     spawn();
@@ -142,6 +149,7 @@ function fillQueue() {
 
 function spawn() {
   current = queue.shift();
+  lastMoveRotated = false;
   fillQueue();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
@@ -258,6 +266,7 @@ function tick(dt) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      lastMoveRotated = false;
     } else {
       lockPiece();
     }
@@ -283,6 +292,8 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
+  resetCombo();
+  effectsEl.innerHTML = '';
   hold = null;
   holdUsed = false;
   queue = [];
@@ -296,15 +307,22 @@ function init() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.code === 'KeyM') { toggleMute(); return; }
   if (inMenu) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) {
+        current.x--;
+        lastMoveRotated = false;
+      }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) {
+        current.x++;
+        lastMoveRotated = false;
+      }
       break;
     case 'ArrowDown':
       e.preventDefault();
