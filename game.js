@@ -1,37 +1,6 @@
 'use strict';
 
-const COLS = 10;
-const ROWS = 20;
-const BLOCK = 30;
-
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#5c6bc0', // anillo 3×3 - índigo
-];
-
-const PIECES = [
-  null,
-  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
-  [[2,2],[2,2]],                               // O
-  [[0,3,0],[3,3,3],[0,0,0]],                  // T
-  [[0,4,4],[4,4,0],[0,0,0]],                  // S
-  [[5,5,0],[0,5,5],[0,0,0]],                  // Z
-  [[6,0,0],[6,6,6],[0,0,0]],                  // J
-  [[0,0,7],[7,7,7],[0,0,0]],                  // L
-  [[8,8,8],[8,0,8],[8,8,8]],                  // anillo (pieza reto)
-];
-
-const LINE_SCORES = [0, 100, 300, 500, 800];
-
-const RING_TYPE = 8;
-const RING_CHANCE = 0.05; // probabilidad de que salga la pieza reto
+const QUEUE_SIZE = 5;
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -46,16 +15,10 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, queue, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
-}
-
-function randomPiece() {
-  const type = Math.random() < RING_CHANCE ? RING_TYPE : Math.floor(Math.random() * 7) + 1;
-  const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -69,15 +32,6 @@ function collide(shape, ox, oy) {
     }
   }
   return false;
-}
-
-function rotateCW(shape) {
-  const rows = shape.length, cols = shape[0].length;
-  const result = Array.from({ length: cols }, () => new Array(rows).fill(0));
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++)
-      result[c][rows - 1 - r] = shape[r][c];
-  return result;
 }
 
 function tryRotate() {
@@ -99,6 +53,11 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
+function levelSpeed(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+// Borra las filas completas y devuelve cuántas eran
 function clearLines() {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
@@ -109,13 +68,7 @@ function clearLines() {
       r++;
     }
   }
-  if (cleared) {
-    lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    updateHUD();
-  }
+  return cleared;
 }
 
 function ghostY() {
@@ -143,13 +96,24 @@ function softDrop() {
 
 function lockPiece() {
   merge();
-  clearLines();
+  const cleared = clearLines();
+  if (cleared) {
+    score += (LINE_SCORES[cleared] || 0) * level;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = levelSpeed(level);
+    updateHUD();
+  }
   spawn();
 }
 
+function fillQueue() {
+  while (queue.length < QUEUE_SIZE) queue.push(makePiece(drawType(false)));
+}
+
 function spawn() {
-  current = next;
-  next = randomPiece();
+  current = queue.shift();
+  fillQueue();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -216,7 +180,7 @@ function draw() {
 function drawNext() {
   const NB = 30;
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
-  const shape = next.shape;
+  const shape = queue[0].shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
   for (let r = 0; r < shape.length; r++)
@@ -246,9 +210,8 @@ function togglePause() {
   }
 }
 
-function loop(ts) {
-  const dt = ts - lastTime;
-  lastTime = ts;
+// Avanza el tiempo de juego dt milisegundos
+function tick(dt) {
   dropAccum += dt;
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
@@ -258,6 +221,13 @@ function loop(ts) {
       lockPiece();
     }
   }
+}
+
+function loop(ts) {
+  // Tope de 1 s: volver a una pestaña oculta no consume el tiempo de golpe
+  const dt = Math.min(ts - lastTime, 1000);
+  lastTime = ts;
+  tick(dt);
   draw();
   if (!gameOver) animId = requestAnimationFrame(loop);
 }
@@ -272,7 +242,8 @@ function init() {
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
-  next = randomPiece();
+  queue = [];
+  fillQueue();
   spawn();
   updateHUD();
   overlay.classList.add('hidden');
