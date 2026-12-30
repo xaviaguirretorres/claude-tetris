@@ -28,4 +28,7 @@ function startGame(modeId, id = null) {
 }
 
 // Muestra en el panel solo lo que usa el modo activo
-function applyPanel() {}
+function applyPanel() {
+  abilitySection.classList.toggle('hidden', !mode.abilities);
+  abilityHelpEl.classList.toggle('hidden', !mode.abilities);
+}

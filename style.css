@@ -93,7 +93,6 @@ body {
 }
 
 .game-container {
-  position: relative;
   display: flex;
   gap: 20px;
   align-items: flex-start;
@@ -141,6 +140,7 @@ body {
   opacity: 0.35;
 }
 
+#queue-canvas,
 #hold-canvas,
 #next-canvas {
   display: block;
@@ -298,5 +298,42 @@ kbd {
 
 #mute-status {
   font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---- Tablero y habilidades ---- */
+.board-wrap {
+  position: relative;
+}
+
+.panel-left {
+  width: 130px;
+}
+
+.energy {
+  height: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+#energy-fill {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+
+#ability-section.ready .energy {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.ability-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
   color: var(--muted);
 }

@@ -14,8 +14,29 @@
 
   <div class="wrapper">
     <div class="game-container">
-      <canvas id="board" width="300" height="600"></canvas>
-      <div id="effects" aria-live="polite"></div>
+      <aside class="panel panel-left">
+        <div class="panel-section">
+          <span class="label">HOLD</span>
+          <canvas id="hold-canvas" width="120" height="120"></canvas>
+        </div>
+
+        <div class="panel-section" id="ability-section">
+          <span class="label">ENERGY</span>
+          <div class="energy"><div id="energy-fill"></div></div>
+          <ol class="ability-list">
+            <li><kbd>1</kbd> Ver 5</li>
+            <li><kbd>2</kbd> Intercambiar</li>
+            <li><kbd>3</kbd> Ralentizar</li>
+            <li><kbd>4</kbd> Deshacer</li>
+          </ol>
+          <canvas id="queue-canvas" class="hidden" width="60" height="300"></canvas>
+        </div>
+      </aside>
+
+      <div class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div id="effects" aria-live="polite"></div>
+      </div>
 
       <aside class="panel">
         <div class="panel-section">
@@ -32,11 +53,6 @@
         </div>
 
         <div class="panel-section">
-          <span class="label">HOLD</span>
-          <canvas id="hold-canvas" width="120" height="120"></canvas>
-        </div>
-
-        <div class="panel-section">
           <span class="label">NEXT</span>
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
@@ -49,6 +65,7 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>C</kbd><kbd>Shift</kbd> guardar</li>
+            <li id="ability-help"><kbd>1</kbd>–<kbd>4</kbd> habilidad</li>
             <li><kbd>P</kbd> pausa</li>
             <li><kbd>M</kbd> sonido</li>
           </ul>
@@ -81,6 +98,7 @@
   <script src="pieces.js"></script>
   <script src="combos.js"></script>
   <script src="powerups.js"></script>
+  <script src="abilities.js"></script>
   <script src="modes.js"></script>
   <script src="game.js"></script>
 </body>

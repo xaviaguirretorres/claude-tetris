@@ -16,6 +16,11 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const menuEl = document.getElementById('menu');
 const menuBtn = document.getElementById('menu-btn');
+const energyFillEl = document.getElementById('energy-fill');
+const abilityHelpEl = document.getElementById('ability-help');
+const abilitySection = document.getElementById('ability-section');
+const queueCanvas = document.getElementById('queue-canvas');
+const queueCtx = queueCanvas.getContext('2d');
 const effectsEl = document.getElementById('effects');
 const muteStatusEl = document.getElementById('mute-status');
 const holdCanvas = document.getElementById('hold-canvas');
@@ -86,10 +91,11 @@ function ghostY() {
 
 function hardDrop() {
   const gy = ghostY();
-  score += (gy - current.y) * 2;
+  const dropPoints = (gy - current.y) * 2;
+  score += dropPoints;
   if (gy > current.y) lastMoveRotated = false;
   current.y = gy;
-  lockPiece();
+  lockPiece(dropPoints);
 }
 
 function softDrop() {
@@ -103,7 +109,8 @@ function softDrop() {
   }
 }
 
-function lockPiece() {
+function lockPiece(dropPoints = 0) {
+  if (mode.abilities) saveUndo(dropPoints);
   const power = current.power;
   const tspin = !power && isTSpin();
   if (power) activatePower(power, current.x, current.y);
@@ -115,6 +122,10 @@ function lockPiece() {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     dropInterval = levelSpeed(level);
+  }
+  if (mode.abilities) {
+    abilitiesOnLock();
+    abilitiesOnLines(cleared);
   }
   updateHUD();
   // Los premios entran en NEXT, detrás de la pieza que sale ahora: power-ups y luego 1×1
@@ -165,6 +176,7 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  updateAbilityPanel();
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -235,6 +247,7 @@ function drawPreview(context, piece, size) {
 
 function drawNext() {
   drawPreview(nextCtx, queue[0], 30);
+  drawQueue();
 }
 
 function drawHold() {
@@ -267,12 +280,14 @@ function togglePause() {
 
 // Avanza el tiempo de juego dt milisegundos
 function tick(dt) {
+  const interval = slowMs > 0 ? dropInterval * 2 : dropInterval;
+  abilitiesTick(dt);
   if (freezeMs > 0) {
     freezeMs -= dt;
     return;
   }
   dropAccum += dt;
-  if (dropAccum >= dropInterval) {
+  if (dropAccum >= interval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
@@ -304,6 +319,7 @@ function init() {
   lastTime = performance.now();
   resetCombo();
   resetPowerups();
+  resetAbilities();
   effectsEl.innerHTML = '';
   hold = null;
   holdUsed = false;
@@ -347,6 +363,16 @@ document.addEventListener('keydown', e => {
     case 'ShiftLeft':
     case 'ShiftRight':
       holdPiece();
+      break;
+    case 'Digit1':
+    case 'Digit2':
+    case 'Digit3':
+    case 'Digit4':
+    case 'Numpad1':
+    case 'Numpad2':
+    case 'Numpad3':
+    case 'Numpad4':
+      useAbility(Number(e.code.slice(-1)));
       break;
     case 'Space':
       e.preventDefault();
