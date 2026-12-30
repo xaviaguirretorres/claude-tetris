@@ -49,7 +49,7 @@ function restoreUndo() {
   ({ board, score, lines, level, comboCount, b2bReady, holdUsed, powerAccum, queue, hold } = s);
   current = s.piece;
   undoSnapshot = null;
-  dropInterval = levelSpeed(level);
+  dropInterval = currentSpeed();
   dropAccum = 0;
   lastMoveRotated = false;
   drawHold();

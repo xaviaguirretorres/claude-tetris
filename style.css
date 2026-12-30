@@ -337,3 +337,10 @@ kbd {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* ---- Retos ---- */
+#challenge-goal,
+#challenge-progress {
+  font-size: 12px;
+  color: var(--muted);
+}

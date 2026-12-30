@@ -16,6 +16,14 @@ const restartBtn = document.getElementById('restart-btn');
 const themeBtn = document.getElementById('theme-toggle');
 const menuEl = document.getElementById('menu');
 const menuBtn = document.getElementById('menu-btn');
+const challengeSection = document.getElementById('challenge-section');
+const challengeGoalEl = document.getElementById('challenge-goal');
+const challengeProgressEl = document.getElementById('challenge-progress');
+const challengeTimeEl = document.getElementById('challenge-time');
+const modeListEl = document.getElementById('mode-list');
+const challengeListEl = document.getElementById('challenge-list');
+const challengeBtn = document.getElementById('challenge-btn');
+const backBtn = document.getElementById('back-btn');
 const energyFillEl = document.getElementById('energy-fill');
 const abilityHelpEl = document.getElementById('ability-help');
 const abilitySection = document.getElementById('ability-section');
@@ -46,7 +54,8 @@ function collide(shape, ox, oy) {
 }
 
 function tryRotate() {
-  const rotated = rotateCW(current.shape);
+  const rotate = challenge?.id === 'reverse' ? rotateCCW : rotateCW;
+  const rotated = rotate(current.shape);
   const kicks = [0, -1, 1, -2, 2];
   for (const kick of kicks) {
     if (!collide(rotated, current.x + kick, current.y)) {
@@ -58,11 +67,16 @@ function tryRotate() {
   }
 }
 
+// Fija la pieza; devuelve false si alguna celda queda por encima del tablero
 function merge() {
+  let inside = true;
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
-        board[current.y + r][current.x + c] = current.shape[r][c];
+      if (current.shape[r][c]) {
+        if (current.y + r < 0) inside = false;
+        else board[current.y + r][current.x + c] = current.shape[r][c];
+      }
+  return inside;
 }
 
 function levelSpeed(lvl) {
@@ -114,14 +128,17 @@ function lockPiece(dropPoints = 0) {
   const power = current.power;
   const tspin = !power && isTSpin();
   if (power) activatePower(power, current.x, current.y);
-  else merge();
+  else if (!merge()) {
+    endGame();
+    return;
+  }
   holdUsed = false;
   const cleared = clearLines();
   scoreLock({ cleared, tspin, isPower: !!power });
   if (cleared) {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
-    dropInterval = levelSpeed(level);
+    dropInterval = currentSpeed();
   }
   if (mode.abilities) {
     abilitiesOnLock();
@@ -132,6 +149,7 @@ function lockPiece(dropPoints = 0) {
   const rewards = mode.powerups ? powerupsOnLines(cleared) : [];
   if (mode.extended && cleared >= 4) rewards.push(makePiece(SINGLE_TYPE));
   if (rewards.length) queue.splice(1, 0, ...rewards);
+  if (checkGoal()) return;
   spawn();
   drawHold();
 }
@@ -177,6 +195,7 @@ function updateHUD() {
   linesEl.textContent = lines;
   levelEl.textContent = level;
   updateAbilityPanel();
+  updateChallengePanel();
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
@@ -211,18 +230,22 @@ function drawGrid() {
 function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   drawGrid();
-  if (!current) return;
+
+  // En «Invisibles» el tablero solo se ve al terminar
+  const hidden = challenge?.id === 'invisible' && !gameOver;
 
   // board
-  for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      drawBlock(ctx, c, r, board[r][c], BLOCK);
+  if (!hidden)
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        drawBlock(ctx, c, r, board[r][c], BLOCK);
+  if (!current) return;
 
   // ghost
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
-      if (current.shape[r][c])
+      if (current.shape[r][c] && !hidden)
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
   // current piece
@@ -261,6 +284,7 @@ function endGame(won = false) {
   overlayTitle.textContent = won ? 'RETO SUPERADO' : 'GAME OVER';
   overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
   overlay.classList.remove('hidden');
+  draw();
 }
 
 function togglePause() {
@@ -282,6 +306,8 @@ function togglePause() {
 function tick(dt) {
   const interval = slowMs > 0 ? dropInterval * 2 : dropInterval;
   abilitiesTick(dt);
+  challengeTick(dt);
+  if (gameOver) return;
   if (freezeMs > 0) {
     freezeMs -= dt;
     return;
@@ -314,12 +340,13 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
   resetCombo();
   resetPowerups();
   resetAbilities();
+  setupChallenge(challengeId);
+  dropInterval = currentSpeed();
   effectsEl.innerHTML = '';
   hold = null;
   holdUsed = false;
@@ -391,6 +418,24 @@ menuBtn.addEventListener('click', () => {
   menuBtn.blur();
   showMenu();
 });
+
+challengeBtn.addEventListener('click', () => {
+  challengeBtn.blur();
+  modeListEl.classList.add('hidden');
+  challengeListEl.classList.remove('hidden');
+});
+
+backBtn.addEventListener('click', () => {
+  backBtn.blur();
+  showMenu();
+});
+
+for (const btn of document.querySelectorAll('[data-challenge]')) {
+  btn.addEventListener('click', () => {
+    btn.blur();
+    startGame('challenge', btn.dataset.challenge);
+  });
+}
 
 for (const btn of document.querySelectorAll('[data-mode]')) {
   btn.addEventListener('click', () => {

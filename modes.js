@@ -16,6 +16,8 @@ function showMenu() {
   cancelAnimationFrame(animId);
   overlay.classList.add('hidden');
   menuEl.classList.remove('hidden');
+  modeListEl.classList.remove('hidden');
+  challengeListEl.classList.add('hidden');
 }
 
 function startGame(modeId, id = null) {
@@ -29,6 +31,7 @@ function startGame(modeId, id = null) {
 
 // Muestra en el panel solo lo que usa el modo activo
 function applyPanel() {
+  challengeSection.classList.toggle('hidden', mode.id !== 'challenge');
   abilitySection.classList.toggle('hidden', !mode.abilities);
   abilityHelpEl.classList.toggle('hidden', !mode.abilities);
 }
