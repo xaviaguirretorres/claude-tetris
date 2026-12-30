@@ -168,6 +168,8 @@ function holdPiece() {
     current = incoming;
     lastMoveRotated = false;
   } else {
+    // Si la siguiente no cabe arriba, no se guarda nada
+    if (collide(queue[0].shape, queue[0].x, queue[0].y)) return;
     hold = freshPiece(current);
     spawn();
   }
@@ -360,11 +362,16 @@ function init() {
   animId = requestAnimationFrame(loop);
 }
 
+// Teclas que actúan una sola vez por pulsación, sin repetición automática
+const SINGLE_PRESS = /^(Key[PMC]|Shift(Left|Right)|(Digit|Numpad)[1-4])$/;
+
 document.addEventListener('keydown', e => {
+  if (e.repeat && SINGLE_PRESS.test(e.code)) return;
   if (e.code === 'KeyM') { toggleMute(); return; }
   if (inMenu) return;
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
+  if (e.code.startsWith('Arrow')) e.preventDefault(); // que la página no se desplace
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) {
@@ -379,7 +386,6 @@ document.addEventListener('keydown', e => {
       }
       break;
     case 'ArrowDown':
-      e.preventDefault();
       softDrop();
       break;
     case 'ArrowUp':
